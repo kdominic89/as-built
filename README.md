@@ -11,10 +11,10 @@ Restore the repository, then run the image in it:
 
 ```sh
 docker run --rm --network none \
-  --volume "$PWD:$PWD:ro" \
+  --volume "${PWD}:${PWD}:ro" \
   --volume "$HOME/.nuget/packages:$HOME/.nuget/packages:ro" \
   --workdir "$PWD" \
-  ghcr.io/kdominic89/as-built-dotnet check docs/architecture.md
+  ghcr.io/kdominic89/as-built-dotnet:0.2.0 check docs/architecture.md
 ```
 
 Every finding names its file and line.
@@ -23,6 +23,11 @@ Any finding is a non-zero exit, so the same line works as a pull request check.
 The two mounts are at the paths they have on your machine on purpose;
 [Restore first](#restore-first) says why,
 and how a pull request check does it.
+The braces in `${PWD}` are needed in zsh,
+which reads `$PWD:r` as "the path without its extension" and mounts
+somewhere else.
+
+Name a version, as above: the image has no `latest` tag.
 
 ## Commands
 
@@ -41,10 +46,10 @@ because the program in the image does not run as you:
 
 ```sh
 docker run --rm --network none --user "$(id -u):$(id -g)" \
-  --volume "$PWD:$PWD" \
+  --volume "${PWD}:${PWD}" \
   --volume "$HOME/.nuget/packages:$HOME/.nuget/packages:ro" \
   --workdir "$PWD" \
-  ghcr.io/kdominic89/as-built-dotnet write docs/architecture.md
+  ghcr.io/kdominic89/as-built-dotnet:0.2.0 write docs/architecture.md
 ```
 
 Text you wrote around the diagrams and tables is kept as it is.
@@ -90,7 +95,19 @@ Every other diagram, table and paragraph is yours and is left as it is.
 - A list item of the form `` `A` does not use `B` `` is held against the code,
   with `A` and `B` naming projects or areas; a use is a finding that names the
   lines that use it.
-- A link to a file or a heading in the repository has to lead somewhere.
+- A link to a file in the repository has to lead to one,
+  written in Markdown or as the `href` or `src` of an HTML element,
+  and a link to a heading of a Markdown file, or of the document itself,
+  to an anchor that is there:
+  a heading written with `#` or underlined with `=` or `-`,
+  by the anchor a hosting service makes from its text,
+  an HTML element that states an `id`, or an `a` element that states a `name`.
+  A fragment is also read with its percent-encoding decoded,
+  and `#top` is the top of any document.
+  What is a link, a heading or an element is read as a renderer reads it:
+  a code span, a code block, a comment and the value of another attribute
+  hold none, and a link definition no link uses is not a link.
+  A fragment behind a file of another kind is not read.
 - A Mermaid diagram carries an `accTitle` and an `accDescr`.
 - The document names no absolute path of a machine.
 - The document holds only ASCII; a diagram or a table row may also hold
@@ -126,13 +143,13 @@ docker run --rm --user "$(id -u):$(id -g)" \
   dotnet restore
 
 docker run --rm --network none --volume "$PWD:/work:ro" \
-  ghcr.io/kdominic89/as-built-dotnet check docs/architecture.md
+  ghcr.io/kdominic89/as-built-dotnet:0.2.0 check docs/architecture.md
 ```
 
 ```sh
 docker run --rm --network none --user "$(id -u):$(id -g)" \
   --volume "$PWD:/work" \
-  ghcr.io/kdominic89/as-built-dotnet write docs/architecture.md
+  ghcr.io/kdominic89/as-built-dotnet:0.2.0 write docs/architecture.md
 ```
 
 That restore leaves `.nuget/packages` in the repository,
@@ -146,7 +163,7 @@ on a machine you build on, restore once more afterwards.
 | --- | --- |
 | 0 | No finding. |
 | 1 | At least one finding; each is printed as `path:line: message`. |
-| 2 | The tree could not be judged, for example a directory that holds no architecture document, or a mount that is read-only when the document is to be written. |
+| 2 | The tree could not be judged, for example a directory that holds no architecture document, a decisions directory named with `--decisions` that cannot be read, or a mount that is read-only when the document is to be written. |
 
 ## Pin it
 
